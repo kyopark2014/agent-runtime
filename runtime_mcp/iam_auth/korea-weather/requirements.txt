@@ -1,0 +1,10 @@
+boto3>=1.43.95
+mcp>=2.1.1
+PyYAML>=6.0
+uv
+bedrock-agentcore
+bedrock-agentcore-starter-toolkit
+aws-opentelemetry-distro>=0.10.0
+requests
+beautifulsoup4
+httpx
