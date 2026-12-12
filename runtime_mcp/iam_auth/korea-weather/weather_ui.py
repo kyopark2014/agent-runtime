@@ -166,6 +166,8 @@ WEATHER_HTML = r"""<!doctype html>
     .date-pill.wd-0 { color: var(--sun); border-color: #f0a0a0; }
     .date-pill.active.wd-0 { background: #d64545; border-color: #d64545; color: #fff; }
     .date-pill.wd-6 { color: var(--sat); }
+    /* --sat equals --accent: without this, an active (today) Saturday pill is blue on blue. */
+    .date-pill.active.wd-6 { color: #fff; }
     .date-range {
       font-size: 0.7rem; color: var(--muted); font-weight: 600;
     }
