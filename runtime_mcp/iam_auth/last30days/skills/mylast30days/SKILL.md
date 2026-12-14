@@ -1,8 +1,8 @@
 ---
-name: last30days
+name: mylast30days
 version: "4.10.0-mcp"
 description: "Research what people actually say about any topic in the last 30 days. Pulls posts and engagement from Reddit, X, YouTube, TikTok, Hacker News, Polymarket, GitHub, and the web. Includes a doctor health check to diagnose broken or missing sources."
-argument-hint: 'last30days nvidia earnings reaction | last30days AI video tools | last30days what users want in react'
+argument-hint: 'mylast30days nvidia earnings reaction | mylast30days AI video tools | mylast30days what users want in react'
 homepage: https://github.com/mvanhorn/last30days-skill
 repository: https://github.com/mvanhorn/last30days-skill
 author: mvanhorn
@@ -10,7 +10,7 @@ license: MIT
 user-invocable: true
 ---
 
-# last30days (Skills over MCP)
+# mylast30days (Skills over MCP)
 
 Multi-source research for the last ~30 days. This MCP-served skill replaces local Bash/`scripts/last30days.py` calls with **MCP tools** on the last30days AgentCore server.
 

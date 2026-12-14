@@ -8,7 +8,7 @@ last30days 멀티소스 리서치 엔진을 AgentCore Runtime(MCP, IAM SigV4)으
 
 ## Skills over MCP
 
-- 본문: [`skills/last30days/SKILL.md`](skills/last30days/SKILL.md)
+- 본문: [`skills/mylast30days/SKILL.md`](skills/mylast30days/SKILL.md)
 - 구현: [`last30days_skills.py`](last30days_skills.py) — `Skills(Extension)` + `skills/list` · `skills/get` · `skill://…`
 - 등록: `mcp_server_last30days.py` → `extensions=[skills]`
 
@@ -32,7 +32,7 @@ last30days/
 ├── mcp_server_last30days.py   # MCP entry
 ├── last30days_engine.py       # engine subprocess wrapper
 ├── last30days_skills.py       # SEP-2640 Skills extension
-├── skills/last30days/SKILL.md
+├── skills/mylast30days/SKILL.md
 ├── engine/                    # vendored Python engine (sync_engine.py)
 ├── installer.py / uninstaller.py
 ├── sync_engine.py
