@@ -70,6 +70,48 @@ export function buildNewTaskDefaults(
   };
 }
 
+
+/** Client-only composer state — not listed in the sidebar until the first message. */
+export function buildDraftTask(config: AppConfig): Task {
+  return {
+    id: "",
+    user_id: "",
+    title: "New task",
+    runtime_session_id: "",
+    model_name: config.default_model ?? "",
+    mcp_servers: config.default_mcp_servers ?? [],
+    platform: config.default_platform ?? firstOr(config.platforms, "AgentCore"),
+    agent_type:
+      config.default_agent_type ?? firstOr(config.agent_types, "langgraph"),
+    history_mode: config.default_history_mode ?? "Enable",
+    pinned: false,
+    created_at: "",
+    updated_at: "",
+  };
+}
+
+export function applyPatchToConfigDefaults(
+  config: AppConfig,
+  patch: Partial<Task>,
+): AppConfig {
+  return {
+    ...config,
+    ...(patch.model_name !== undefined
+      ? { default_model: patch.model_name }
+      : {}),
+    ...(patch.mcp_servers !== undefined
+      ? { default_mcp_servers: patch.mcp_servers }
+      : {}),
+    ...(patch.platform !== undefined ? { default_platform: patch.platform } : {}),
+    ...(patch.agent_type !== undefined
+      ? { default_agent_type: patch.agent_type }
+      : {}),
+    ...(patch.history_mode !== undefined
+      ? { default_history_mode: patch.history_mode }
+      : {}),
+  };
+}
+
 export function applyTaskTitleFromPrompt(
   tasks: Task[],
   taskId: string,
