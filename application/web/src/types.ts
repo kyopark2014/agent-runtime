@@ -25,6 +25,8 @@ export interface ToolEvent {
   tool?: string;
   /** MCP server name when the tool belongs to a selected MCP server. */
   mcpServer?: string;
+  /** Skill name when the tool is get_skill_instructions. */
+  skillName?: string;
   input?: unknown;
   toolUseId?: string;
   data?: string;

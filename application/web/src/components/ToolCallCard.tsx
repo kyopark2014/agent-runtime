@@ -4,7 +4,7 @@ interface Props {
   event: ToolEvent;
 }
 
-function formatToolInput(input: unknown): string {
+export function formatToolInput(input: unknown): string {
   if (input === undefined || input === null) {
     return "(매개변수 없음)";
   }
@@ -18,7 +18,7 @@ function formatToolInput(input: unknown): string {
 }
 
 /** Make tool result / info payloads readable across multiple lines. */
-function formatToolPayload(data: string | undefined): string {
+export function formatToolPayload(data: string | undefined): string {
   if (!data) return "";
 
   try {
@@ -55,6 +55,17 @@ function formatToolResultLabel(tool?: string, mcpServer?: string): string {
   if (!tool) return "Tool result";
   if (mcpServer) return `Tool result: ${tool} (${mcpServer})`;
   return `Tool result: ${tool}`;
+}
+
+/** Prefer explicit skillName, then fall back to get_skill_instructions input. */
+export function skillNameFromEvent(event: ToolEvent): string | undefined {
+  if (event.skillName) return event.skillName;
+  if (event.tool !== "get_skill_instructions") return undefined;
+  const input = event.input;
+  if (!input || typeof input !== "object" || Array.isArray(input)) return undefined;
+  const skillName = (input as Record<string, unknown>)["skill_name"];
+  if (typeof skillName === "string" && skillName.trim()) return skillName.trim();
+  return undefined;
 }
 
 export function ToolCallCard({ event }: Props) {

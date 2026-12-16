@@ -99,6 +99,7 @@ export function ChatThread({
                   role="assistant"
                   content={streamText}
                   toolEvents={streamEvents}
+                  live
                 />
               ) : (
                 <div className="message-row assistant">

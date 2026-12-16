@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Message, ToolEvent } from "../types";
-import { ToolCallCard } from "./ToolCallCard";
+import { ToolTimeline } from "./ToolTimeline";
 
 interface Props {
   role: "user" | "assistant";
   content: string;
   images?: string[];
   toolEvents?: ToolEvent[];
+  /** True while this message is still streaming (pending tool calls show a spinner). */
+  live?: boolean;
 }
 
 interface ContextMenuState {
@@ -268,27 +270,40 @@ function MarkdownBubble({ content }: { content: string }) {
   );
 }
 
-function renderTimelineEvent(
-  event: ToolEvent,
+/** Render events in order; consecutive tool/info events collapse into one ToolTimeline. */
+function renderTimelineEvents(
+  events: ToolEvent[],
   role: "user" | "assistant",
-  index: number,
+  live: boolean,
 ) {
-  if (event.type === "text") {
-    if (role === "assistant") {
-      return <MarkdownBubble key={`text-${index}`} content={event.data ?? ""} />;
+  const out: ReactNode[] = [];
+  let group: ToolEvent[] = [];
+  const flush = (at: number) => {
+    if (group.length === 0) return;
+    out.push(<ToolTimeline key={`tools-${at}`} events={group} live={live} />);
+    group = [];
+  };
+  events.forEach((event, index) => {
+    if (event.type === "text") {
+      flush(index);
+      out.push(
+        role === "assistant" ? (
+          <MarkdownBubble key={`text-${index}`} content={event.data ?? ""} />
+        ) : (
+          <div key={`text-${index}`} className="message-bubble">
+            {event.data}
+          </div>
+        ),
+      );
+    } else {
+      group.push(event);
     }
-    return (
-      <div key={`text-${index}`} className="message-bubble">
-        {event.data}
-      </div>
-    );
-  }
-  return (
-    <ToolCallCard key={`${event.type}-${event.toolUseId ?? index}`} event={event} />
-  );
+  });
+  flush(events.length);
+  return out;
 }
 
-export function MessageBubble({ role, content, images = [], toolEvents = [] }: Props) {
+export function MessageBubble({ role, content, images = [], toolEvents = [], live = false }: Props) {
   const visibleEvents = filterSupersededTextEvents(toolEvents, content);
   const hasTimelineText = visibleEvents.some((event) => event.type === "text");
   const normalizedContent = normalizeText(content);
@@ -301,7 +316,7 @@ export function MessageBubble({ role, content, images = [], toolEvents = [] }: P
     return (
       <div className={`message-row ${role}`}>
         <div className="message-timeline">
-          {visibleEvents.map((event, index) => renderTimelineEvent(event, role, index))}
+          {renderTimelineEvents(visibleEvents, role, live)}
         </div>
         {showTrailingContent &&
           (role === "assistant" ? (
@@ -324,9 +339,7 @@ export function MessageBubble({ role, content, images = [], toolEvents = [] }: P
     <div className={`message-row ${role}`}>
       {toolEvents.length > 0 && (
         <div className="tool-events">
-          {toolEvents.map((event, index) => (
-            <ToolCallCard key={`${event.type}-${event.toolUseId ?? index}`} event={event} />
-          ))}
+          <ToolTimeline events={toolEvents} live={live} />
         </div>
       )}
       {role === "user" && images.length > 0 && (

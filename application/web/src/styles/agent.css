@@ -2271,3 +2271,237 @@ button.config-popover-choice.is-selected {
   color: #4ade80;
   font-size: 13px;
 }
+
+/* ---- Tool timeline (one row per tool call) ---- */
+.tool-timeline {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.tool-timeline-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool-timeline-header:hover {
+  color: var(--text-primary);
+}
+
+.tool-timeline-chevron {
+  display: inline-flex;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.tool-timeline-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.tool-timeline-list {
+  list-style: none;
+  margin: 6px 0 0 5px;
+  padding: 0 0 0 18px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tool-timeline-row {
+  position: relative;
+  min-width: 0;
+}
+
+.tool-timeline-dot {
+  position: absolute;
+  left: -23px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  box-shadow: 0 0 0 3px var(--bg-primary);
+}
+
+.tool-timeline-row.is-done .tool-timeline-dot {
+  background: var(--accent);
+}
+
+.tool-timeline-row.is-pending .tool-timeline-dot {
+  background: #e8a23a;
+}
+
+.tool-timeline-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-timeline-line:disabled {
+  cursor: default;
+}
+
+.tool-timeline-line:not(:disabled):hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.tool-timeline-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.tool-timeline-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-timeline-detail {
+  flex: 0 1 40%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tool-timeline-line .tool-timeline-chevron {
+  margin-left: auto;
+}
+
+.tool-timeline-spinner {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 2px solid var(--border);
+  border-top-color: #e8a23a;
+  border-radius: 50%;
+  animation: tool-timeline-spin 0.8s linear infinite;
+}
+
+@keyframes tool-timeline-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tool-timeline-body {
+  margin: 2px 0 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.tool-timeline-body-title {
+  padding: 6px 12px 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tool-timeline-body pre {
+  margin: 0;
+  padding: 4px 12px 10px;
+  max-height: 260px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-timeline-spinner {
+    animation: none;
+  }
+}
+
+/* Finished run: one bordered card — summary row on top, step list beneath. */
+.tool-timeline.is-summary {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  overflow: hidden;
+}
+
+.tool-timeline.is-summary .tool-timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  background: none;
+  font-weight: 400;
+}
+
+.tool-timeline.is-summary .tool-timeline-header:hover {
+  background: var(--bg-secondary);
+}
+
+.tool-timeline.is-summary .tool-timeline-list {
+  margin: 0;
+  padding: 8px 14px 8px 28px;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+  position: relative;
+}
+
+/* Vertical guide line sits inside the card, behind the dots. */
+.tool-timeline.is-summary .tool-timeline-list::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 22px;
+  bottom: 22px;
+  border-left: 1px solid var(--border);
+}
+
+.tool-timeline.is-summary .tool-timeline-dot {
+  left: -14px;
+  box-shadow: 0 0 0 3px var(--bg-primary);
+}
+
+.tool-timeline-summary-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-timeline-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Collapsed empty app slots must not add a gap. */
+.tool-timeline-wrap > .mcp-app-slot.is-empty {
+  display: none;
+}

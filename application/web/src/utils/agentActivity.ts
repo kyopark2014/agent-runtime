@@ -38,6 +38,11 @@ const TOOL_PROGRESS: Record<string, string> = {
   web_fetch: "웹 페이지 읽는 중",
 };
 
+/** "…하는 중" progress label → completed label ("파일 읽는 중" → "파일 읽기 완료"). */
+export function toDoneLabel(label: string): string {
+  return label.replace(/읽는 중$/, "읽기 완료").replace(/ 중$/, " 완료");
+}
+
 function inputRecord(input: unknown): Record<string, unknown> | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   return input as Record<string, unknown>;
@@ -73,7 +78,7 @@ function pathFromEvent(event: ToolEvent): string | undefined {
   );
 }
 
-function progressForTool(event: ToolEvent): string {
+export function progressForTool(event: ToolEvent): string {
   const tool = event.tool?.trim();
   if (!tool) return "도구 실행 중";
 
@@ -92,7 +97,7 @@ function progressForTool(event: ToolEvent): string {
   return `${tool} 실행 중`;
 }
 
-function detailForEvent(event: ToolEvent): string | undefined {
+export function detailForEvent(event: ToolEvent): string | undefined {
   const path = pathFromEvent(event);
   if (path) return path;
   const skill = skillNameFromEvent(event);
@@ -151,7 +156,7 @@ export function deriveAgentActivity(
     if (event.type === "tool_result") {
       const id = event.toolUseId || eventKey(event, index);
       const existing = byId.get(id);
-      const label = progressForTool(event).replace(/ 중$/, " 완료");
+      const label = toDoneLabel(progressForTool(event));
       const step: AgentActivityStep = {
         id,
         label,
