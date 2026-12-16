@@ -1,4 +1,11 @@
-__pycache__
+__pycache__/
 
 # configuration
 config.json
+
+# local UI / session data
+web/node_modules/
+web/dist/
+data/
+.session_storage/
+data/.session_signing_key

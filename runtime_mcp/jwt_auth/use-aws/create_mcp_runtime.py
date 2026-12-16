@@ -91,7 +91,8 @@ def create_agent_runtime(targetAgentRuntime):
                     ],
                     "discoveryUrl": config['cognito']['discovery_url']
                 }
-            }
+            },
+            platformVersion="V2",
         )
         print(f"response of create agent runtime: {response}")
 
@@ -123,7 +124,8 @@ def update_agent_runtime(agentRuntimeId):
                 ],
                 "discoveryUrl": config['cognito']['discovery_url']
             }
-        }
+        },
+        platformVersion="V2",
     )
     print(f"response: {response}")
 

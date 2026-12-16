@@ -1,24 +1,35 @@
+# Stage 1: frontend build
+FROM node:22-alpine AS frontend
+WORKDIR /web
+COPY application/web/package.json application/web/package-lock.json ./
+RUN npm ci
+COPY application/web/ .
+RUN npm run build
+
+# Stage 2: Python runtime
 FROM --platform=linux/amd64 python:3.13-slim
 
 WORKDIR /app
 
-# Install Python packages
-RUN pip install streamlit streamlit-chat
-RUN pip install boto3 langchain_aws langchain langchain_community langgraph langchain_experimental langgraph-supervisor langgraph-swarm langchain-text-splitters
-RUN pip install "mcp>=2.1.1"
-RUN pip install pandas numpy
-RUN pip install tavily-python==0.5.0 pytz>=2025.2
-RUN pip install beautifulsoup4==4.12.3 plotly_express==0.4.1 matplotlib==3.10.0 PyPDF2==3.0.1
-RUN pip install opensearch-py wikipedia aioboto3 requests
-RUN pip install uv kaleido diagrams graphviz rich colorama
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /root/.streamlit
-COPY config.toml /root/.streamlit/
+COPY requirements.txt .
+RUN pip install --upgrade "setuptools>=83.0.0" \
+    && pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+COPY --from=frontend /web/dist /app/application/web/dist
+
+RUN chmod +x /app/docker-entrypoint.sh \
+    && useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 8501
 
-HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health
+HEALTHCHECK CMD curl --fail http://localhost:8501/api/health
 
-ENTRYPOINT ["python", "-m", "streamlit", "run", "application/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
+CMD ["uvicorn", "application.server:app", "--host", "0.0.0.0", "--port", "8501", "--no-server-header"]

@@ -2,8 +2,12 @@ import boto3
 import uuid
 import logging
 import sys
-import info
-import utils
+
+try:
+    from application import info, utils
+except ImportError:
+    import info
+    import utils
 
 from langchain_aws import ChatBedrock
 from botocore.config import Config

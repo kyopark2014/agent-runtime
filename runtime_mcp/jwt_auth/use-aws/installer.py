@@ -1134,7 +1134,8 @@ def create_agent_runtime_func(config, repository_name, image_tag):
                     ],
                     "discoveryUrl": cognito_config['discovery_url']
                 }
-            }
+            },
+            platformVersion="V2",
         )
         
         print(f"✓ Agent runtime created: {response['agentRuntimeArn']}")
@@ -1187,7 +1188,8 @@ def update_agent_runtime_func(config, repository_name, agent_runtime_id, image_t
             },
             'roleArn': agent_runtime_role,
             'networkConfiguration': {"networkMode": "PUBLIC"},
-            'protocolConfiguration': {"serverProtocol": "MCP"}
+            'protocolConfiguration': {"serverProtocol": "MCP"},
+            'platformVersion': 'V2',
         }
         
         # Add authorizer configuration if Cognito is configured

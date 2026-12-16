@@ -1,10 +1,21 @@
+# Web UI
+fastapi>=0.134.0
+python-multipart
+uvicorn[standard]
+pydantic>=2
+
+# AgentCore / AWS
 bedrock-agentcore
 bedrock-agentcore-starter-toolkit
-streamlit==1.41.0
-streamlit-chat
+boto3>=1.43.95
+aioboto3
+requests
+sseclient-py
+httpx2
+
+# Agent frameworks (runtime_agent packages also use these)
 pandas
 numpy
-boto3
 langchain_aws
 langchain[mcp]>=1.4.0
 langchain_community
@@ -23,8 +34,6 @@ PyPDF2==3.0.1
 opensearch-py
 mcp>=2.1.1
 wikipedia
-aioboto3
-requests
 uv
 kaleido
 diagrams
@@ -33,10 +42,7 @@ sarif-om==1.0.4
 arxiv==2.2.0
 chembl-webresource-client==0.10.9
 pytrials==1.0.0
-# strands-agents: for MCP 2.x _compat, prefer git main if pip pin lacks it
 strands-agents
 strands-agents-tools
 reportlab
 nova-act
-sseclient-py
-httpx2

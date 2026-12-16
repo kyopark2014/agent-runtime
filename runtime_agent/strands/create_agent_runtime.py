@@ -81,7 +81,8 @@ def create_agent_runtime(targetAgentRuntime):
                 }
             },
             networkConfiguration={"networkMode":"PUBLIC"}, 
-            roleArn=agent_runtime_role
+            roleArn=agent_runtime_role,
+            platformVersion="V2",
         )
         print(f"response of create agent runtime: {response}")
 
@@ -106,7 +107,8 @@ def update_agent_runtime(targetAgentRuntime, agentRuntimeId):
         },
         roleArn=agent_runtime_role,
         networkConfiguration={"networkMode":"PUBLIC"},
-        protocolConfiguration={"serverProtocol":"HTTP"}
+        protocolConfiguration={"serverProtocol":"HTTP"},
+        platformVersion="V2",
     )
     print(f"response: {response}")
 

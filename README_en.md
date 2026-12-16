@@ -6,7 +6,7 @@ This document explains how to deploy and safely use Agents created with LangGrap
 
 ### Overall Architecture
 
-The overall architecture is as follows. Here, we deploy Strands and LangGraph agents that support MCP using [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) and use them through a streamlit application. Developers create docker images using the appropriate [Dockerfile](./langgraph/Dockerfile) for each agent and upload them to ECR. Then, they deploy them as AgentCore runtimes using [create_agent_runtime.py](./langgraph/create_agent_runtime.py) from [bedrock-agentcore-control](https://docs.aws.amazon.com/bedrock-agentcore-control/latest/APIReference/Welcome.html). Once this process is complete, LangGraph and Strands agents can be utilized in streamlit on compute resources like EC2. When calling the AgentCore runtime from the application, [invoke_agent_runtime](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/bedrock-agentcore/client/invoke_agent_runtime.html) from [bedrock-agentcore](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/bedrock-agentcore.html) is used. At this time, the [agentRuntimeArn](https://docs.aws.amazon.com/bedrock-agentcore-control/latest/APIReference/API_Agent.html) that can be verified when creating each agent is used. Agents can utilize services such as RAG, AWS Document, and Tavily search using [MCP](https://modelcontextprotocol.io/introduction). Here, Lambda is used for RAG. Knowledge Base is used for data store management, and OpenSearch is used as the vector store. AWS CDK is used to deploy resources needed by the agent such as S3, CloudFront, OpenSearch, and Lambda.
+The overall architecture is as follows. Here, we deploy Strands and LangGraph agents that support MCP using [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) and use them through a FastAPI + React Web UI. Developers create docker images using the appropriate [Dockerfile](./langgraph/Dockerfile) for each agent and upload them to ECR. Then, they deploy them as AgentCore runtimes using [create_agent_runtime.py](./langgraph/create_agent_runtime.py) from [bedrock-agentcore-control](https://docs.aws.amazon.com/bedrock-agentcore-control/latest/APIReference/Welcome.html). Once this process is complete, LangGraph and Strands agents can be utilized in streamlit on compute resources like EC2. When calling the AgentCore runtime from the application, [invoke_agent_runtime](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/bedrock-agentcore/client/invoke_agent_runtime.html) from [bedrock-agentcore](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/bedrock-agentcore.html) is used. At this time, the [agentRuntimeArn](https://docs.aws.amazon.com/bedrock-agentcore-control/latest/APIReference/API_Agent.html) that can be verified when creating each agent is used. Agents can utilize services such as RAG, AWS Document, and Tavily search using [MCP](https://modelcontextprotocol.io/introduction). Here, Lambda is used for RAG. Knowledge Base is used for data store management, and OpenSearch is used as the vector store. AWS CDK is used to deploy resources needed by the agent such as S3, CloudFront, OpenSearch, and Lambda.
 
 <img width="862" height="428" alt="image" src="https://github.com/user-attachments/assets/e01e4c99-869d-435c-a573-9468311ada73" />
 
@@ -196,15 +196,16 @@ Then access the [Knowledge Bases Console](https://us-west-2.console.aws.amazon.c
 
 <img width="1533" height="287" alt="noname" src="https://github.com/user-attachments/assets/2edd3b6b-dbce-4784-b640-139fa84cc223" />
 
-### Running in Streamlit
+### Running the Web UI locally
 
-Here, you can test the operation of AgentCore using Streamlit. You can run streamlit as follows:
+Here, you can test AgentCore through the FastAPI + React Web UI:
 
 ```text
-streamlit run application/app.py
+pip install -r requirements.txt
+./run_local.sh
 ```
 
-After execution, select the MCP server to use from the left menu and enter your question.
+Open `http://localhost:8501`, enter a User ID, then select Mode / MCP / Model / Platform / Agent Type from the sidebar and start chatting.
 
 ## Execution Results
 
