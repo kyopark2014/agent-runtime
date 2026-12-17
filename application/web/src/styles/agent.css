@@ -883,7 +883,7 @@ select {
 .message-bubble table {
   width: 100%;
   max-width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: collapse;
   margin: 0.75em 0;
   font-size: 13px;
