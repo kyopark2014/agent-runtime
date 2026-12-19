@@ -50,7 +50,13 @@ python -m mcp_server_last30days
 # → http://0.0.0.0:8000/mcp
 ```
 
-선택 API 키는 환경변수로 주입합니다 (`SCRAPECREATORS_API_KEY`, `X_BEARER_TOKEN`, …). 없으면 HN/Polymarket 등 keyless 소스만으로 degrade합니다.
+선택 API 키는 환경변수로 주입할 수 있습니다 (`SCRAPECREATORS_API_KEY`, `X_BEARER_TOKEN`, …). 키 값은 로그에 남기지 않습니다.
+
+- Reddit/TikTok/Instagram/YouTube 보강: 호스트가 `scrapecreatorsapikey`를 로드해 `SCRAPECREATORS_API_KEY` env로 두고, MCP 호출 시 `X-Amzn-Bedrock-AgentCore-Runtime-Custom-Scrapecreators-Api-Key` 헤더로 전달합니다. 서버는 그 값을 엔진 subprocess env에 넣습니다.
+- X/Twitter: `MONID_API_KEY` ← secret `monidapikey` (`{"monid_api_key":"..."}`)
+- 호스트 헤더가 없으면 Runtime env 또는 Secrets Manager `scrapecreatorsapikey`를 fallback으로 씁니다.
+
+키가 있으면 `INCLUDE_SOURCES`를 호스트 스킬과 같게 채우고, AgentCore datacenter IP에서 막히는 public Reddit 대신 `LAST30DAYS_REDDIT_BACKEND=scrapecreators`를 기본으로 씁니다. MCP Runtime role에는 `monidapikey*`와 `scrapecreatorsapikey*` GetSecretValue가 필요합니다. `config.json`의 `runtime_env`에 키를 평문으로 넣지 마세요.
 
 ## AgentCore 배포 / 삭제
 
@@ -61,17 +67,6 @@ python uninstaller.py --yes    # Runtime → ECR (공유 IAM은 유지)
 # 공유 IAM까지 삭제(다른 iam_auth MCP에 영향): python uninstaller.py --yes --delete-iam
 ```
 
-`config.json`의 `runtime_env`에 엔진 키를 넣으면 Runtime `environmentVariables`로 전달됩니다.
-
-```json
-{
-  "region": "us-west-2",
-  "projectName": "agent-runtime",
-  "runtime_env": {
-    "SCRAPECREATORS_API_KEY": "…",
-    "X_BEARER_TOKEN": "…"
-  }
-}
-```
+`config.json`의 `runtime_env`는 비밀이 아닌 튜닝 값만 넣습니다. API 키는 Secrets Manager를 사용합니다.
 
 배포 후 `mcp_url` / `last30days_mcp_url`이 config에 기록됩니다. agentic-work `mcp.list`에는 `type: remote_mcp` + SigV4로 등록하면 됩니다.

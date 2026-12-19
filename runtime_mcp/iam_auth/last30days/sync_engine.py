@@ -43,6 +43,8 @@ def main() -> int:
         print(f"Error: last30days.py not found under {src}", file=sys.stderr)
         return 1
 
+    marker = ENGINE_DIR / ".deploy_marker"
+    marker_text = marker.read_text(encoding="utf-8") if marker.is_file() else None
     if ENGINE_DIR.exists():
         shutil.rmtree(ENGINE_DIR)
     ENGINE_DIR.mkdir(parents=True)
@@ -55,6 +57,16 @@ def main() -> int:
         return ignored
 
     shutil.copytree(src, ENGINE_DIR, dirs_exist_ok=True, ignore=_ignore)
+    # Engine badge reads SKILL.md from an ancestor of engine/lib/render.py.
+    # scripts/ does not include it, so copy the skill manifest beside the engine.
+    skill_md = src.parent / "SKILL.md"
+    if skill_md.is_file():
+        shutil.copy2(skill_md, ENGINE_DIR / "SKILL.md")
+        print(f"✓ Copied {skill_md} → {ENGINE_DIR / 'SKILL.md'}")
+    else:
+        print(f"Warning: SKILL.md not found at {skill_md}", file=sys.stderr)
+    if marker_text is not None:
+        (ENGINE_DIR / ".deploy_marker").write_text(marker_text, encoding="utf-8")
     print(f"✓ Synced engine from {src} → {ENGINE_DIR}")
     return 0
 

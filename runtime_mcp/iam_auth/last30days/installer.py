@@ -34,6 +34,7 @@ MCP_DESCRIPTION = "last30days multi-source research MCP (Skills over MCP)"
 # Values present in config["runtime_env"] are injected into AgentCore environmentVariables.
 OPTIONAL_ENGINE_ENV_KEYS = (
     "SCRAPECREATORS_API_KEY",
+    "MONID_API_KEY",
     "OPENAI_API_KEY",
     "XAI_API_KEY",
     "X_BEARER_TOKEN",
@@ -117,7 +118,9 @@ def create_bedrock_agentcore_policy(config):
                     "secretsmanager:UpdateSecret"
                 ],
                 "Resource": [
-                    f"arn:aws:secretsmanager:{region}:*:secret:{projectName}/cognito/credentials*"
+                    f"arn:aws:secretsmanager:{region}:*:secret:{projectName}/cognito/credentials*",
+                    f"arn:aws:secretsmanager:{region}:{accountId}:secret:monidapikey*",
+                    f"arn:aws:secretsmanager:{region}:{accountId}:secret:scrapecreatorsapikey*",
                 ]
             },
             {
@@ -753,6 +756,11 @@ def create_agent_runtime_func(config, repository_name, runtime_name, image_tag):
             roleArn=agent_runtime_role,
             protocolConfiguration={"serverProtocol": "MCP"},
             environmentVariables=env_vars,
+            requestHeaderConfiguration={
+                "requestHeaderAllowlist": [
+                    "X-Amzn-Bedrock-AgentCore-Runtime-Custom-Scrapecreators-Api-Key",
+                ]
+            },
             platformVersion="V2",
         )
 
@@ -797,6 +805,11 @@ def update_agent_runtime_func(config, repository_name, agent_runtime_id, image_t
             networkConfiguration={"networkMode": "PUBLIC"},
             protocolConfiguration={"serverProtocol": "MCP"},
             environmentVariables=env_vars,
+            requestHeaderConfiguration={
+                "requestHeaderAllowlist": [
+                    "X-Amzn-Bedrock-AgentCore-Runtime-Custom-Scrapecreators-Api-Key",
+                ]
+            },
             platformVersion="V2",
         )
 

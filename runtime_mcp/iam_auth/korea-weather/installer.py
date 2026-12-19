@@ -104,7 +104,9 @@ def create_bedrock_agentcore_policy(config):
                     "secretsmanager:UpdateSecret"
                 ],
                 "Resource": [
-                    f"arn:aws:secretsmanager:{region}:*:secret:{projectName}/cognito/credentials*"
+                    f"arn:aws:secretsmanager:{region}:*:secret:{projectName}/cognito/credentials*",
+                    f"arn:aws:secretsmanager:{region}:*:secret:monidapikey*",
+                    f"arn:aws:secretsmanager:{region}:*:secret:scrapecreatorsapikey*",
                 ]
             },
             {

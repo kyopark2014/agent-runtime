@@ -7,6 +7,7 @@ captured stdout/stderr.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import signal
@@ -33,6 +34,146 @@ MCP_DEFAULT_ENV = {
     "LAST30DAYS_NO_PATENT_DIGEST": "1",
     "LAST30DAYS_NO_REPORT_CHECKLIST": "1",
 }
+MONID_SECRET_NAME = "monidapikey"
+SCRAPECREATORS_SECRET_NAME = "scrapecreatorsapikey"
+# Host last30days skill enables these comment lanes when the SC key is present.
+SC_INCLUDE_SOURCES = (
+    "tiktok,instagram,youtube_comments,tiktok_comments,instagram_comments"
+)
+# AgentCore egress IPs are blocked/rate-limited on public Reddit; SC is the
+# working path once the key is loaded. Do not override an explicit pin.
+MCP_REDDIT_BACKEND = "scrapecreators"
+# Hosts load the key into process env, then forward it on this AgentCore header.
+HOST_SCRAPECREATORS_HEADER = (
+    "X-Amzn-Bedrock-AgentCore-Runtime-Custom-Scrapecreators-Api-Key"
+)
+
+
+def _aws_region() -> str:
+    return (
+        os.environ.get("AWS_REGION")
+        or os.environ.get("AWS_DEFAULT_REGION")
+        or "us-west-2"
+    )
+
+
+def _load_secret_api_key(
+    *,
+    env_name: str,
+    secret_name: str,
+    json_keys: Sequence[str],
+) -> str:
+    """Load an API key from process env or a Secrets Manager JSON secret.
+
+    Process env wins so local overrides work. Never logs the key value.
+    """
+    existing = (os.environ.get(env_name) or "").strip()
+    if existing:
+        return existing
+
+    try:
+        import boto3
+
+        client = boto3.client("secretsmanager", region_name=_aws_region())
+        response = client.get_secret_value(SecretId=secret_name)
+        secret_data = json.loads(response.get("SecretString") or "{}")
+        key = ""
+        for json_key in json_keys:
+            key = (secret_data.get(json_key) or "").strip()
+            if key:
+                break
+        if key:
+            os.environ[env_name] = key
+            logger.info("%s loaded from Secrets Manager: %s", env_name, secret_name)
+            return key
+    except Exception as exc:
+        logger.info(
+            "%s not loaded from Secrets Manager %s: %s",
+            env_name,
+            secret_name,
+            type(exc).__name__,
+        )
+    return ""
+
+
+def load_monid_api_key() -> str:
+    """Load MONID_API_KEY from process env or the shared Secrets Manager secret.
+
+    Process env wins so local overrides work. The secret JSON uses
+    ``monid_api_key`` (installer convention) and also accepts ``MONID_API_KEY``.
+    Never logs the key value.
+    """
+    return _load_secret_api_key(
+        env_name="MONID_API_KEY",
+        secret_name=MONID_SECRET_NAME,
+        json_keys=("monid_api_key", "MONID_API_KEY"),
+    )
+
+
+def load_scrapecreators_api_key() -> str:
+    """Load SCRAPECREATORS_API_KEY from process env or Secrets Manager.
+
+    Matches the agentic-work host loader: secret ``scrapecreatorsapikey`` with
+    JSON field ``scrapecreators_api_key``. Also accepts ``SCRAPECREATORS_API_KEY``.
+    Never logs the key value.
+    """
+    return _load_secret_api_key(
+        env_name="SCRAPECREATORS_API_KEY",
+        secret_name=SCRAPECREATORS_SECRET_NAME,
+        json_keys=("scrapecreators_api_key", "SCRAPECREATORS_API_KEY"),
+    )
+
+
+def apply_mcp_source_defaults(env: dict[str, str] | None = None) -> None:
+    """Activate host-equivalent source lanes for the MCP container.
+
+    TikTok/Instagram activate on the ScrapeCreators key alone; comments need
+    INCLUDE_SOURCES. Public Reddit is unreliable from datacenter IPs, so the
+    MCP path pins Reddit to ScrapeCreators when the key is present.
+    """
+    target = os.environ if env is None else env
+    if (target.get("SCRAPECREATORS_API_KEY") or "").strip():
+        if not (target.get("INCLUDE_SOURCES") or "").strip():
+            target["INCLUDE_SOURCES"] = SC_INCLUDE_SOURCES
+        if not (target.get("LAST30DAYS_REDDIT_BACKEND") or "").strip():
+            target["LAST30DAYS_REDDIT_BACKEND"] = MCP_REDDIT_BACKEND
+
+
+def host_scrapecreators_env(headers: object | None) -> dict[str, str]:
+    """Map the host-forwarded ScrapeCreators header into engine env."""
+    if not headers:
+        return {}
+    getter = getattr(headers, "get", None)
+    raw = ""
+    if callable(getter):
+        raw = getter(HOST_SCRAPECREATORS_HEADER) or getter(
+            HOST_SCRAPECREATORS_HEADER.lower()
+        ) or ""
+    if not raw and hasattr(headers, "items"):
+        want = HOST_SCRAPECREATORS_HEADER.lower()
+        for name, value in headers.items():
+            if str(name).lower() == want:
+                raw = value or ""
+                break
+    key = str(raw).strip()
+    if not key:
+        return {}
+    logger.info("SCRAPECREATORS_API_KEY provided by host header")
+    return {"SCRAPECREATORS_API_KEY": key}
+
+
+def load_runtime_secrets() -> None:
+    """Load optional engine keys and apply MCP source defaults."""
+    load_monid_api_key()
+    load_scrapecreators_api_key()
+    apply_mcp_source_defaults()
+    logger.info(
+        "runtime keys: monid=%s scrapecreators=%s include_sources=%s reddit_backend=%s",
+        "yes" if (os.environ.get("MONID_API_KEY") or "").strip() else "no",
+        "yes" if (os.environ.get("SCRAPECREATORS_API_KEY") or "").strip() else "no",
+        (os.environ.get("INCLUDE_SOURCES") or "").strip() or "-",
+        (os.environ.get("LAST30DAYS_REDDIT_BACKEND") or "").strip() or "auto",
+    )
 
 
 @dataclass
@@ -68,7 +209,38 @@ def mcp_save_dir() -> str:
     return (os.environ.get(SAVE_DIR_ENV) or "").strip() or DEFAULT_SAVE_DIR
 
 
+def _log_engine_coverage(stderr: str) -> None:
+    """Surface Partial Coverage / source failures that success used to hide."""
+    text = (stderr or "").strip()
+    if not text:
+        return
+    needles = (
+        "partial coverage",
+        "rate-limit",
+        "rate limited",
+        "blocked",
+        "unreachable",
+        "failed",
+        "timeout",
+        "bot",
+        "429",
+        "scrapecreators",
+        "reddit",
+        "youtube",
+        "web ",
+        "keyless",
+        "throttl",
+    )
+    interesting = [
+        line for line in text.splitlines()
+        if any(token in line.lower() for token in needles)
+    ]
+    if interesting:
+        logger.info("engine coverage:\n%s", "\n".join(interesting[-80:]))
+
+
 def build_child_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    load_runtime_secrets()
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     # Engine imports ``from lib import ...`` relative to engine/
     env["PYTHONPATH"] = str(ENGINE_ROOT)
@@ -79,7 +251,8 @@ def build_child_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env.setdefault("XDG_CONFIG_HOME", "/tmp/.config")
     env.setdefault("XDG_CACHE_HOME", "/tmp/.cache")
     if extra:
-        env.update(extra)
+        env.update({k: v for k, v in extra.items() if str(v).strip()})
+    apply_mcp_source_defaults(env)
     return env
 
 
@@ -148,6 +321,8 @@ def run_engine(
         exit_code=code,
         timed_out=False,
     )
+    if code == 0:
+        _log_engine_coverage(result.stderr)
     if code != 0:
         detail = (stderr or stdout or "").strip()
         msg = f"engine: subprocess exited with code {code}"
@@ -192,6 +367,7 @@ def run_research(
     plan_json: str | None = None,
     extra_flags: Sequence[str] | None = None,
     timeout: float | None = None,
+    extra_env: dict[str, str] | None = None,
 ) -> str:
     args = research_args(
         topic,
@@ -202,8 +378,8 @@ def run_research(
     )
     if plan_json and plan_json.strip():
         # Feed plan on stdin
-        return _run_with_stdin(args, plan_json, timeout=timeout)
-    return run_engine(args, timeout=timeout).stdout
+        return _run_with_stdin(args, plan_json, timeout=timeout, extra_env=extra_env)
+    return run_engine(args, timeout=timeout, extra_env=extra_env).stdout
 
 
 def _run_with_stdin(
@@ -211,12 +387,13 @@ def _run_with_stdin(
     stdin_text: str,
     *,
     timeout: float | None = None,
+    extra_env: dict[str, str] | None = None,
 ) -> str:
     if not ENGINE_SCRIPT.is_file():
         raise FileNotFoundError(f"engine script missing: {ENGINE_SCRIPT}")
     timeout_sec = resolve_timeout(timeout)
     cmd = [sys.executable, str(ENGINE_SCRIPT), *args]
-    env = build_child_env()
+    env = build_child_env(extra_env)
     try:
         completed = subprocess.run(
             cmd,
@@ -238,26 +415,40 @@ def _run_with_stdin(
         if detail:
             msg = f"{msg}\nengine stderr:\n{detail[-4000:]}"
         raise RuntimeError(msg)
+    _log_engine_coverage(completed.stderr or "")
     return completed.stdout or ""
 
 
-def run_doctor(*, cached: bool = False, as_json: bool = True) -> str:
+def run_doctor(
+    *,
+    cached: bool = False,
+    as_json: bool = True,
+    extra_env: dict[str, str] | None = None,
+) -> str:
     args = ["doctor"]
     if cached:
         args.append("--cached")
     if as_json:
         args.append("--json")
-    return run_engine(args, timeout=120).stdout
+    return run_engine(args, timeout=120, extra_env=extra_env).stdout
 
 
-def run_diagnose(*, as_json: bool = True) -> str:
+def run_diagnose(
+    *,
+    as_json: bool = True,
+    extra_env: dict[str, str] | None = None,
+) -> str:
     args = ["--diagnose"]
     if as_json:
         args.append("--emit=json")
-    return run_engine(args, timeout=120).stdout
+    return run_engine(args, timeout=120, extra_env=extra_env).stdout
 
 
-def run_preflight(*, fmt: str = "text") -> str:
+def run_preflight(
+    *,
+    fmt: str = "text",
+    extra_env: dict[str, str] | None = None,
+) -> str:
     fmt = (fmt or "text").strip() or "text"
     if fmt not in {"text", "json"}:
         raise ValueError("format must be 'text' or 'json'")
@@ -268,4 +459,4 @@ def run_preflight(*, fmt: str = "text") -> str:
     ]
     if fmt == "json":
         args.append("--emit=json")
-    return run_engine(args, timeout=60).stdout
+    return run_engine(args, timeout=60, extra_env=extra_env).stdout

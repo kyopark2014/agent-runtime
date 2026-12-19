@@ -13,7 +13,7 @@ import sys
 
 import last30days_engine as engine
 from last30days_skills import skills
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 
 logging.basicConfig(
     level=logging.INFO,
@@ -22,19 +22,25 @@ logging.basicConfig(
 )
 logger = logging.getLogger("last30days-mcp")
 
+engine.load_runtime_secrets()
+
 INSTRUCTIONS = """\
 You research what people actually say about a topic in the last ~30 days.
 Use the last30days MCP tools — never invent a local scripts/last30days.py path
 or Bash one-liner to run the engine.
+Hosts load SCRAPECREATORS_API_KEY and forward it as env on the MCP request.
+The server also loads Monid from Secrets Manager when process env is empty.
 
 Workflow:
 1. Load skill instructions for last30days when the user wants multi-source
    community research (Reddit/X/YouTube/HN/Polymarket/GitHub/web).
 2. Optionally call diagnose or doctor before a deep run if sources look broken.
 3. Call research(topic=...) for the main probe. Prefer emit='compact'.
-4. Synthesize the compact engine output into the report shape from the skill
+4. When the host has tavily_web_search or websearch, search the general web
+   for official announcements and primary sources before synthesis.
+5. Synthesize the compact engine output into the report shape from the skill
    (badge line, What I learned:, key patterns, footer pass-through, invitation).
-5. Do not claim a source was quiet on auth/timeout/error outcomes — qualify them.
+6. Do not claim a source was quiet on auth/timeout/error outcomes — qualify them.
 """
 
 try:
@@ -58,12 +64,23 @@ def _err(exc: Exception) -> str:
     return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
 
+def _host_engine_env(ctx: Context | None) -> dict[str, str]:
+    headers = None
+    if ctx is not None:
+        try:
+            headers = ctx.headers
+        except Exception:
+            headers = None
+    return engine.host_scrapecreators_env(headers)
+
+
 @mcp.tool()
 def research(
     topic: str,
     emit: str = "compact",
     save: bool = False,
     plan_json: str = "",
+    ctx: Context | None = None,
 ) -> str:
     """
     Research what people are saying about a topic in the last ~30 days.
@@ -90,6 +107,7 @@ def research(
                 emit=emit or "compact",
                 save=bool(save),
                 plan_json=plan_json or None,
+                extra_env=_host_engine_env(ctx),
             )
         )
     except Exception as e:
@@ -97,7 +115,11 @@ def research(
 
 
 @mcp.tool()
-def doctor(cached: bool = False, as_json: bool = True) -> str:
+def doctor(
+    cached: bool = False,
+    as_json: bool = True,
+    ctx: Context | None = None,
+) -> str:
     """
     Diagnose last30days source health (configured backends, failures, repairs).
 
@@ -110,13 +132,19 @@ def doctor(cached: bool = False, as_json: bool = True) -> str:
     """
     try:
         logger.info("doctor cached=%s as_json=%s", cached, as_json)
-        return _ok_text(engine.run_doctor(cached=bool(cached), as_json=bool(as_json)))
+        return _ok_text(
+            engine.run_doctor(
+                cached=bool(cached),
+                as_json=bool(as_json),
+                extra_env=_host_engine_env(ctx),
+            )
+        )
     except Exception as e:
         return _err(e)
 
 
 @mcp.tool()
-def diagnose(as_json: bool = True) -> str:
+def diagnose(as_json: bool = True, ctx: Context | None = None) -> str:
     """
     Print provider and source availability (--diagnose).
 
@@ -127,13 +155,18 @@ def diagnose(as_json: bool = True) -> str:
     """
     try:
         logger.info("diagnose as_json=%s", as_json)
-        return _ok_text(engine.run_diagnose(as_json=bool(as_json)))
+        return _ok_text(
+            engine.run_diagnose(
+                as_json=bool(as_json),
+                extra_env=_host_engine_env(ctx),
+            )
+        )
     except Exception as e:
         return _err(e)
 
 
 @mcp.tool()
-def preflight(format: str = "text") -> str:
+def preflight(format: str = "text", ctx: Context | None = None) -> str:
     """
     Safely summarize what last30days would read, write, execute, and contact
     without running research, saving files, or reading browser cookies.
@@ -142,7 +175,12 @@ def preflight(format: str = "text") -> str:
     """
     try:
         logger.info("preflight format=%s", format)
-        return _ok_text(engine.run_preflight(fmt=format or "text"))
+        return _ok_text(
+            engine.run_preflight(
+                fmt=format or "text",
+                extra_env=_host_engine_env(ctx),
+            )
+        )
     except Exception as e:
         return _err(e)
 

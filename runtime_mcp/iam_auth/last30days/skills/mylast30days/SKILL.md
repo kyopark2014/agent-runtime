@@ -52,10 +52,17 @@ Named-entity topics may pass a Step 0.75 planner JSON via `plan_json` (same shap
 ## Dispatch
 
 1. **Health-check only** → `doctor` (or `diagnose`), then stop. Do not produce a topic report.
-2. **Topic research** → optionally `diagnose`/`doctor` when sources look broken → `research(topic=…)` → synthesize below.
+2. **Topic research** → optionally `diagnose`/`doctor` when sources look broken → `research(topic=…)` → host web search supplements → synthesize below.
 3. **No topic** → ask one short topic question; do not call `research` yet.
 
-Optional API keys (`SCRAPECREATORS_API_KEY`, `X_BEARER_TOKEN`, `XAI_API_KEY`, `BRAVE_API_KEY`, …) are server env/Secrets — never ask the user to paste keys into chat unless the host onboarding flow requires it. Keyless floors (HN, Polymarket, public Reddit/web) still work.
+Optional API keys (`SCRAPECREATORS_API_KEY`, `X_BEARER_TOKEN`, `XAI_API_KEY`, `MONID_API_KEY`, `BRAVE_API_KEY`, …) are server env/Secrets — never ask the user to paste keys into chat unless the host onboarding flow requires it. Hosts load `SCRAPECREATORS_API_KEY` into process env and forward it to this MCP runtime. `MONID_API_KEY` still loads from `monidapikey` when process env is empty. With the ScrapeCreators key, Reddit/TikTok/Instagram and YouTube backfill stay available even when public Reddit/web is blocked from the runtime network. Keyless floors (HN, Polymarket) still work without keys.
+
+**Host web search (required when the host has it):** `research` covers community sources inside this MCP server. It does not call the host's `tavily_web_search` or `websearch` tools. When those tools are available, use them before synthesis:
+- Resolve official pages, news, and primary docs for the topic.
+- Re-check product names, scores, multipliers, and benchmark numbers that community posts quote from secondary sources.
+- Cite the web URLs you actually retrieved. Do not tell the user that general web search was disconnected when those host tools are connected.
+
+X/Twitter uses `MONID_API_KEY` from process env or the shared Secrets Manager secret `monidapikey`. Other X backends still work with `XAI_API_KEY` or `X_BEARER_TOKEN`. If `research` emits `Optional source omitted: X/Twitter was not enabled`, relay that note once. That note means the X backend was not configured, not that the topic was absent from X.
 
 ## Output contract (synthesis)
 
