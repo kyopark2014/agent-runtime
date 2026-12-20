@@ -91,30 +91,59 @@ def _default_session_storage_dir() -> str:
 SESSION_STORAGE_DIR = os.environ.get("SESSION_STORAGE_DIR") or _default_session_storage_dir()
 
 
+DEFAULT_PROJECT_NAME = "agent-runtime"
+PLACEHOLDER_ACCOUNT_ID = "000000000000"
+
+
+def _resolve_aws_identity() -> tuple[str, str]:
+    session = boto3.Session()
+    bedrock_region = session.region_name or os.environ.get("AWS_DEFAULT_REGION", "us-west-2")
+    sts = boto3.client("sts")
+    account_id = sts.get_caller_identity()["Account"]
+    return bedrock_region, account_id
+
+
 def load_config():
+    loaded = False
     try:
         with open(config_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            config = json.load(f)
+        loaded = True
     except Exception as e:
         logger.error("Error loading config: %s", e)
-        config = {"projectName": "agentcore"}
+        config = {}
+
+    changed = not loaded
+    if not config.get("projectName"):
+        config["projectName"] = DEFAULT_PROJECT_NAME
+        changed = True
+
+    needs_region = not config.get("region")
+    needs_account = (not config.get("accountId")) or config.get("accountId") == PLACEHOLDER_ACCOUNT_ID
+    if needs_region or needs_account:
         try:
-            session = boto3.Session()
-            bedrock_region = session.region_name or "us-west-2"
-            config["region"] = bedrock_region
-            sts = boto3.client("sts")
-            account_id = sts.get_caller_identity()["Account"]
-            config["accountId"] = account_id
+            bedrock_region, account_id = _resolve_aws_identity()
+            if needs_region:
+                config["region"] = bedrock_region
+            if needs_account:
+                config["accountId"] = account_id
+            changed = True
         except Exception as aws_err:
             logger.warning("Could not resolve AWS account/region: %s", aws_err)
-            config["region"] = os.environ.get("AWS_DEFAULT_REGION", "us-west-2")
-            config["accountId"] = os.environ.get("AWS_ACCOUNT_ID", "000000000000")
+            if needs_region:
+                config["region"] = os.environ.get("AWS_DEFAULT_REGION", "us-west-2")
+                changed = True
+            if needs_account and not config.get("accountId"):
+                config["accountId"] = os.environ.get("AWS_ACCOUNT_ID", PLACEHOLDER_ACCOUNT_ID)
+                changed = True
+
+    if changed:
         try:
             with open(config_path, "w", encoding="utf-8") as f:
                 json.dump(config, f, indent=2)
         except OSError:
             pass
-        return config
+    return config
 
 
 def load_favorite_tools() -> dict[str, list[str]]:

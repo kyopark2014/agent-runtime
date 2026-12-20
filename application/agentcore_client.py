@@ -42,13 +42,22 @@ def tool_slot_update(notification_queue, slot_key: str, message: str):
 
 def load_agentcore_config(agent_name):
     client = boto3.client('bedrock-agentcore-control', region_name=bedrock_region)
-    response = client.list_agent_runtimes()
-    logger.info(f"response: {response}")
+    next_token = None
+    while True:
+        kwargs = {"maxResults": 100}
+        if next_token:
+            kwargs["nextToken"] = next_token
+        response = client.list_agent_runtimes(**kwargs)
+        logger.info(f"response: {response}")
 
-    agentRuntimes = response['agentRuntimes']
-    for agentRuntime in agentRuntimes:
-        if agentRuntime['agentRuntimeName'] == agent_name:
-            return agentRuntime['agentRuntimeArn']
+        for agentRuntime in response.get("agentRuntimes") or []:
+            if agentRuntime.get("agentRuntimeName") == agent_name:
+                return agentRuntime.get("agentRuntimeArn")
+
+        next_token = response.get("nextToken")
+        if not next_token:
+            break
+    logger.error(f"agent runtime not found: {agent_name}")
     return None
 
 def runtime_session_id_for(user_id: str, history_mode: str) -> str:
@@ -783,8 +792,8 @@ def run_agent(prompt, user_id, agent_type, history_mode, mcp_servers, model_name
     })
 
     runtime_name = projectName.replace('-', '_')+'_'+agent_type
+    logger.info(f"runtime_name: {runtime_name}")
     agent_runtime_arn = load_agentcore_config(runtime_name)
-    print(f"agent_runtime_arn: {agent_runtime_arn}")
 
     logger.info(f"agent_runtime_arn: {agent_runtime_arn}")
     logger.info(f"Payload: {payload}")

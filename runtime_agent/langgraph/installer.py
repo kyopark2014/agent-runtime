@@ -742,8 +742,17 @@ def create_agent_runtime():
         
         # Check if agent runtime already exists
         client = boto3.client('bedrock-agentcore-control', region_name=aws_region)
-        response = client.list_agent_runtimes()
-        agent_runtimes = response.get('agentRuntimes', [])
+        agent_runtimes = []
+        next_token = None
+        while True:
+            kwargs = {"maxResults": 100}
+            if next_token:
+                kwargs["nextToken"] = next_token
+            response = client.list_agent_runtimes(**kwargs)
+            agent_runtimes.extend(response.get("agentRuntimes") or [])
+            next_token = response.get("nextToken")
+            if not next_token:
+                break
         
         is_exist = False
         agent_runtime_id = None
