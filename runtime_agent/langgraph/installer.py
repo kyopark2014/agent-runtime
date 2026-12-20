@@ -71,6 +71,20 @@ def create_bedrock_agentcore_policy(config):
         "Version": "2012-10-17",
         "Statement": [
             {
+                # BedrockAgentAccess below allows bedrock-agentcore:* on "*". Tenant
+                # code runs in this role, so it must not invoke the runtimes itself
+                # with a spoofed user_id; only the ECS task role invokes them.
+                "Sid": "DenySelfInvokeAgentRuntime",
+                "Effect": "Deny",
+                "Action": [
+                    "bedrock-agentcore:InvokeAgentRuntime",
+                    "bedrock-agentcore:InvokeAgentRuntimeWithWebResponse"
+                ],
+                "Resource": [
+                    f"arn:aws:bedrock-agentcore:{region}:{accountId}:runtime/*"
+                ]
+            },
+            {
                 "Sid": "BedrockAgentAccess",
                 "Effect": "Allow",
                 "Action": [
