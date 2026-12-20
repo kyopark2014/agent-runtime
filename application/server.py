@@ -86,8 +86,12 @@ if os.path.isdir(_WEB_DIST):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404)
         if full_path:
-            file_path = os.path.join(_WEB_DIST, full_path)
-            if os.path.isfile(file_path):
+            web_root = os.path.realpath(_WEB_DIST)
+            # os.path.join discards the prefix for absolute paths, and realpath
+            # collapses ".." / follows symlinks, so containment is checked on
+            # the resolved path.
+            file_path = os.path.realpath(os.path.join(web_root, full_path))
+            if file_path.startswith(web_root + os.sep) and os.path.isfile(file_path):
                 return FileResponse(file_path)
         index_path = os.path.join(_WEB_DIST, "index.html")
         if os.path.isfile(index_path):
