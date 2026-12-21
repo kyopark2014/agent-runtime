@@ -1,3 +1,4 @@
+import asyncio
 import traceback
 import boto3
 import os
@@ -2302,14 +2303,25 @@ async def create_agent(mcp_servers: list, history_mode: str = "Disable"):
 
     try:
         mcp_tools = []
-        for server_name, params in server_params.items():
-            try:
-                async with MCPAdapter({"mcpServers": {server_name: params}}) as adapter:
-                    logger.info(f"MCP client created successfully")
-                    _tools = await adapter.list_tools()
-                mcp_tools.extend(_tools)
-            except Exception as _mcp_err:
-                logger.error(f"Failed to load MCP server '{server_name}': {_mcp_err}")
+        if server_params:
+            # Start servers together. Wall time follows the slowest server, not the sum.
+            init_sem = asyncio.Semaphore(6)
+
+            async def _load_one(server_name: str, params: dict) -> list:
+                async with init_sem:
+                    async with MCPAdapter({"mcpServers": {server_name: params}}) as adapter:
+                        logger.info(f"MCP client created successfully")
+                        return await adapter.list_tools()
+
+            load_results = await asyncio.gather(
+                *[_load_one(server_name, params) for server_name, params in server_params.items()],
+                return_exceptions=True,
+            )
+            for server_name, loaded in zip(server_params.keys(), load_results):
+                if isinstance(loaded, Exception):
+                    logger.error(f"Failed to load MCP server '{server_name}': {loaded}")
+                    continue
+                mcp_tools.extend(loaded)
         # add MCP tools
         # logger.info(f"mcp_tools: {mcp_tools}")        
         for tool in mcp_tools:
@@ -2478,14 +2490,25 @@ async def run_langgraph_agent_with_plan(query, mcp_servers, notification_queue):
     logger.info(f"server_params: {server_params}")    
 
     mcp_tools = []
-    for server_name, params in server_params.items():
-        try:
-            async with MCPAdapter({"mcpServers": {server_name: params}}) as adapter:
-                logger.info(f"MCP client created successfully")
-                _tools = await adapter.list_tools()
-            mcp_tools.extend(_tools)
-        except Exception as _mcp_err:
-            logger.error(f"Failed to load MCP server '{server_name}': {_mcp_err}")
+    if server_params:
+        # Start servers together. Wall time follows the slowest server, not the sum.
+        init_sem = asyncio.Semaphore(6)
+
+        async def _load_plan_tools(server_name: str, params: dict) -> list:
+            async with init_sem:
+                async with MCPAdapter({"mcpServers": {server_name: params}}) as adapter:
+                    logger.info(f"MCP client created successfully")
+                    return await adapter.list_tools()
+
+        load_results = await asyncio.gather(
+            *[_load_plan_tools(server_name, params) for server_name, params in server_params.items()],
+            return_exceptions=True,
+        )
+        for server_name, loaded in zip(server_params.keys(), load_results):
+            if isinstance(loaded, Exception):
+                logger.error(f"Failed to load MCP server '{server_name}': {loaded}")
+                continue
+            mcp_tools.extend(loaded)
 
     logger.info(f"mcp_tools: {mcp_tools}")
 

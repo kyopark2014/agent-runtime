@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import sys
@@ -175,13 +176,23 @@ async def agent_langgraph(payload):
             logger.info(f"Applied SigV4 monkey patch")
         
         tools = []
-        for server_name, params in server_params.items():
-            try:
+        # Start servers together. Wall time follows the slowest server, not the sum.
+        init_sem = asyncio.Semaphore(6)
+
+        async def _load_one(server_name: str, params: dict) -> list:
+            async with init_sem:
                 async with MCPAdapter({"mcpServers": {server_name: params}}) as adapter:
-                    _tools = await adapter.list_tools()
-                tools.extend(_tools)
-            except Exception as _mcp_err:
-                logger.error(f"Failed to load MCP server '{server_name}': {_mcp_err}")
+                    return await adapter.list_tools()
+
+        load_results = await asyncio.gather(
+            *[_load_one(server_name, params) for server_name, params in server_params.items()],
+            return_exceptions=True,
+        )
+        for server_name, loaded in zip(server_params.keys(), load_results):
+            if isinstance(loaded, Exception):
+                logger.error(f"Failed to load MCP server '{server_name}': {loaded}")
+                continue
+            tools.extend(loaded)
 
         
     tool_list = [tool.name for tool in tools]
