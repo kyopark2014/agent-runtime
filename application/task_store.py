@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 import fcntl
 import json
 import logging
@@ -427,6 +428,85 @@ def list_tasks(user_id: str, limit: int = 100) -> list[dict[str, Any]]:
             (user_id, limit),
         ).fetchall()
     return [_row_to_task(r) for r in rows]
+
+
+_SEARCH_QUERY_MAX_LEN = 200
+_SEARCH_SNIPPET_RADIUS = 42
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _search_snippet(text: str, query: str, radius: int = _SEARCH_SNIPPET_RADIUS) -> str:
+    raw = " ".join((text or "").split())
+    if not raw:
+        return ""
+    idx = raw.casefold().find(query.casefold())
+    if idx < 0:
+        snippet = raw[: radius * 2]
+        return snippet + ("…" if len(raw) > len(snippet) else "")
+    start = max(0, idx - radius)
+    end = min(len(raw), idx + len(query) + radius)
+    snippet = raw[start:end]
+    if start > 0:
+        snippet = "…" + snippet
+    if end < len(raw):
+        snippet = snippet + "…"
+    return snippet
+
+
+def search_tasks(
+    user_id: str,
+    query: str,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Find tasks whose title or message content contains ``query``."""
+    normalized = unicodedata.normalize("NFC", (query or "").strip())
+    if not normalized:
+        return []
+    if len(normalized) > _SEARCH_QUERY_MAX_LEN:
+        normalized = normalized[:_SEARCH_QUERY_MAX_LEN]
+    safe_limit = max(1, min(int(limit or 50), 100))
+    pattern = f"%{_escape_like(normalized)}%"
+    with _connect_user(user_id) as conn:
+        rows = conn.execute(
+            """
+            SELECT
+              t.*,
+              (
+                SELECT m.content
+                FROM messages m
+                WHERE m.task_id = t.id
+                  AND IFNULL(m.content, '') LIKE ? ESCAPE '\\'
+                ORDER BY m.created_at DESC
+                LIMIT 1
+              ) AS match_content
+            FROM tasks t
+            WHERE t.user_id = ?
+              AND (
+                IFNULL(t.title, '') LIKE ? ESCAPE '\\'
+                OR EXISTS (
+                  SELECT 1
+                  FROM messages m
+                  WHERE m.task_id = t.id
+                    AND IFNULL(m.content, '') LIKE ? ESCAPE '\\'
+                )
+              )
+            ORDER BY t.pinned DESC, t.updated_at DESC, t.created_at DESC
+            LIMIT ?
+            """,
+            (pattern, user_id, pattern, pattern, safe_limit),
+        ).fetchall()
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        task = _row_to_task(row)
+        match_content = row["match_content"] if "match_content" in row.keys() else None
+        snippet = _search_snippet(str(match_content or ""), normalized)
+        if snippet:
+            task["snippet"] = snippet
+        results.append(task)
+    return results
 
 
 def get_task(task_id: str, user_id: str | None = None) -> dict[str, Any] | None:

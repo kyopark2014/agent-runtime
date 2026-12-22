@@ -5,6 +5,7 @@ interface Props {
   task: Task;
   active: boolean;
   hidePinBadge?: boolean;
+  snippet?: string | null;
   onSelect: () => void;
   onDelete: () => void;
   onRename: (title: string) => void;
@@ -15,6 +16,7 @@ export function TaskListItem({
   task,
   active,
   hidePinBadge = false,
+  snippet = null,
   onSelect,
   onDelete,
   onRename,
@@ -98,7 +100,12 @@ export function TaskListItem({
 
   return (
     <div className={`task-row ${active ? "active" : ""}`}>
-      <button type="button" className="task-item" onClick={onSelect} title={task.title}>
+      <button
+        type="button"
+        className={`task-item${snippet ? " has-snippet" : ""}`}
+        onClick={onSelect}
+        title={snippet ? `${task.title}\n${snippet}` : task.title}
+      >
         {task.pinned && !hidePinBadge && (
           <svg className="task-pin-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path
@@ -107,7 +114,10 @@ export function TaskListItem({
             />
           </svg>
         )}
-        <span className="task-item-label">{task.title}</span>
+        <span className="task-item-text">
+          <span className="task-item-label">{task.title}</span>
+          {snippet ? <span className="task-item-snippet">{snippet}</span> : null}
+        </span>
       </button>
       <div className="task-actions">
         <div className="task-delete-wrap" ref={deleteWrapRef}>

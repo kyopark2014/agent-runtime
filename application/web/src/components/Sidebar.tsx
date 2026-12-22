@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { api } from "../api";
 import { formatBrandTitle } from "../formatBrandTitle";
 import { useTheme } from "../hooks/useTheme";
 import {
@@ -15,6 +16,7 @@ import {
   AppearanceIcon,
   ChevronIcon,
   CloseIcon,
+  SearchIcon,
   LogoutIcon,
   McpIcon,
   ModeIcon,
@@ -104,8 +106,18 @@ export function Sidebar({
     activeTask?.history_mode ?? config?.default_history_mode,
   );
   const brandTitle = formatBrandTitle(config?.projectName ?? "agent", userId);
-  const pinnedTasks = tasks.filter((task) => task.pinned);
-  const regularTasks = tasks.filter((task) => !task.pinned);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchRequestRef = useRef(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Task[] | null>(null);
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const trimmedSearchQuery = searchQuery.trim();
+  const searchActive = searchOpen && trimmedSearchQuery.length > 0;
+  const visibleTasks = searchActive ? (searchResults ?? []) : tasks;
+  const pinnedTasks = visibleTasks.filter((task) => task.pinned);
+  const regularTasks = visibleTasks.filter((task) => !task.pinned);
   const modelOptions = config?.models ?? [];
   const modeOptions: string[] =
     config?.modes && config.modes.length > 0 ? config.modes : [...MODE_OPTIONS];
@@ -139,6 +151,75 @@ export function Sidebar({
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [settingsExpanded, onCloseDrawer]);
 
+
+  function closeSearch() {
+    searchRequestRef.current += 1;
+    setSearchOpen(false);
+    setSearchQuery("");
+    setSearchResults(null);
+    setSearchBusy(false);
+    setSearchError(null);
+  }
+
+  function toggleSearch() {
+    if (searchOpen) {
+      closeSearch();
+      return;
+    }
+    collapseSettings();
+    setSearchOpen(true);
+  }
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeSearch();
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!searchActive) {
+      setSearchResults(null);
+      setSearchBusy(false);
+      setSearchError(null);
+      return;
+    }
+    const localMatches = tasks.filter((task) =>
+      (task.title || "").toLocaleLowerCase().includes(trimmedSearchQuery.toLocaleLowerCase()),
+    );
+    setSearchResults(localMatches);
+    setSearchBusy(true);
+    setSearchError(null);
+    const requestId = ++searchRequestRef.current;
+    const timer = window.setTimeout(() => {
+      void api
+        .searchTasks(trimmedSearchQuery)
+        .then((data) => {
+          if (searchRequestRef.current !== requestId) return;
+          setSearchResults(data.tasks ?? []);
+        })
+        .catch((err) => {
+          if (searchRequestRef.current !== requestId) return;
+          setSearchError(err instanceof Error ? err.message : "검색에 실패했습니다.");
+        })
+        .finally(() => {
+          if (searchRequestRef.current !== requestId) return;
+          setSearchBusy(false);
+        });
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchActive, trimmedSearchQuery, tasks]);
+
   function renderTask(task: Task, hidePinBadge = false) {
     return (
       <TaskListItem
@@ -146,8 +227,10 @@ export function Sidebar({
         task={task}
         active={activeTask?.id === task.id}
         hidePinBadge={hidePinBadge}
+        snippet={searchActive ? task.snippet : null}
         onSelect={() => {
           collapseSettings();
+          closeSearch();
           onSelectTask(task.id);
         }}
         onDelete={() => onDeleteTask(task.id)}
@@ -186,6 +269,16 @@ export function Sidebar({
               </button>
               <button
                 type="button"
+                className={`brand-search-btn${searchOpen ? " is-active" : ""}`}
+                aria-label="이전 task 검색"
+                aria-pressed={searchOpen}
+                title="검색"
+                onClick={toggleSearch}
+              >
+                <SearchIcon className="sidebar-icon" />
+              </button>
+              <button
+                type="button"
                 className="brand-logout-btn"
                 aria-label="나가기"
                 title="나가기"
@@ -195,6 +288,34 @@ export function Sidebar({
               </button>
             </div>
           </div>
+          {searchOpen && (
+            <div className="task-search">
+              <SearchIcon className="task-search-icon" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                className="task-search-input"
+                value={searchQuery}
+                placeholder="이전 task 검색"
+                aria-label="이전 task 검색"
+                autoComplete="off"
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="task-search-clear"
+                  aria-label="검색어 지우기"
+                  onClick={() => {
+                    setSearchQuery("");
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <CloseIcon className="sidebar-icon" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <button
@@ -210,15 +331,32 @@ export function Sidebar({
         </button>
 
         <div className="task-list">
+          {searchActive && searchError && (
+            <div className="task-search-status is-error">{searchError}</div>
+          )}
+          {searchActive && !searchError && searchBusy && visibleTasks.length === 0 && (
+            <div className="task-search-status">검색 중…</div>
+          )}
+          {searchActive &&
+            !searchError &&
+            !searchBusy &&
+            visibleTasks.length === 0 && (
+              <div className="task-search-status">검색 결과가 없습니다</div>
+            )}
           {pinnedTasks.length > 0 && (
             <div className="task-list-section">
-              <div className="section-label">Pinned</div>
+              <div className="section-label">{searchActive ? "검색 결과" : "Pinned"}</div>
               {pinnedTasks.map((task) => renderTask(task, true))}
             </div>
           )}
           {regularTasks.length > 0 && (
             <div className="task-list-section">
-              {pinnedTasks.length > 0 && <div className="section-label">Tasks</div>}
+              {searchActive && pinnedTasks.length === 0 && (
+                <div className="section-label">검색 결과</div>
+              )}
+              {!searchActive && pinnedTasks.length > 0 && (
+                <div className="section-label">Tasks</div>
+              )}
               {regularTasks.map((task) => renderTask(task))}
             </div>
           )}

@@ -172,6 +172,8 @@ select {
   white-space: nowrap;
 }
 
+
+.brand-search-btn,
 .brand-logout-btn {
   flex-shrink: 0;
   width: 28px;
@@ -188,9 +190,86 @@ select {
   transition: background 0.15s, color 0.15s;
 }
 
-.brand-logout-btn:hover {
+
+.brand-search-btn:hover,
+.brand-logout-btn:hover,
+.brand-search-btn.is-active {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+/* Icon-to-icon gap is 16px (6 + 4 + 6). Pull logout closer so the gap is 10px. */
+.brand-search-btn + .brand-logout-btn {
+  margin-left: -6px;
+}
+
+.task-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 0 8px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+}
+
+.task-search:focus-within {
+  border-color: var(--text-muted);
+}
+
+.task-search-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.task-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+  padding: 0;
+}
+
+.task-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.task-search-clear {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.task-search-clear:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.task-search-status {
+  padding: 8px 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.task-search-status.is-error {
+  color: #f87171;
 }
 
 .new-task-btn,
@@ -393,10 +472,31 @@ select {
   gap: 6px;
 }
 
+
+.task-item.has-snippet {
+  align-items: flex-start;
+}
+
+.task-item-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .task-item-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.task-item-snippet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 .task-pin-icon {
