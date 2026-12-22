@@ -34,6 +34,8 @@ MCP_OPTIONS = [
 DEFAULT_MCP_SERVERS = ["kb-retriever", "use-aws", "websearch"]
 
 MODELS = [
+    "Claude 5.6 Opus",
+    "Claude 5.6 Sonnet",
     "Claude 5.5 Sonnet",
     "Claude 5.0 Sonnet",
     "Claude 5.0 Opus",
