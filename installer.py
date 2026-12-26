@@ -4439,7 +4439,8 @@ def main():
         help="Verify that existing EC2 instances are properly deployed in private subnets"
     )
     parser.add_argument(
-        "--install-agent-runtime",
+        "--runtime",
+        dest="install_agent_runtime",
         metavar="RUNTIME_TYPE",
         nargs="?",
         const="langgraph",
@@ -4464,7 +4465,7 @@ def main():
         verify_ec2_subnet_deployment()
         return
     
-    # If --install-agent-runtime flag is provided, install Agent Runtime
+    # If --runtime flag is provided, install Agent Runtime
     if args.install_agent_runtime is not None:
         runtime_type = args.install_agent_runtime if args.install_agent_runtime else "langgraph"
         success = install_agent_runtime(runtime_type)
