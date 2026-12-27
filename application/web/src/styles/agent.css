@@ -147,6 +147,7 @@ select {
   flex-direction: column;
   padding: 12px;
   gap: 8px;
+  overflow: visible;
 }
 
 .sidebar-header {
@@ -529,6 +530,7 @@ select {
 /* Overlay-style scrollbar: rounded thumb only, no square track */
 .task-list,
 .config-popover-list,
+.sidebar-settings-menu,
 .chat-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
@@ -536,18 +538,21 @@ select {
 
 .task-list::-webkit-scrollbar,
 .config-popover-list::-webkit-scrollbar,
+.sidebar-settings-menu::-webkit-scrollbar,
 .chat-scroll::-webkit-scrollbar {
   width: var(--overlay-scrollbar-size, 8px);
 }
 
 .task-list::-webkit-scrollbar-track,
 .config-popover-list::-webkit-scrollbar-track,
+.sidebar-settings-menu::-webkit-scrollbar-track,
 .chat-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .task-list::-webkit-scrollbar-thumb,
 .config-popover-list::-webkit-scrollbar-thumb,
+.sidebar-settings-menu::-webkit-scrollbar-thumb,
 .chat-scroll::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
   border-radius: 999px;
@@ -557,6 +562,7 @@ select {
 
 .task-list::-webkit-scrollbar-thumb:hover,
 .config-popover-list::-webkit-scrollbar-thumb:hover,
+.sidebar-settings-menu::-webkit-scrollbar-thumb:hover,
 .chat-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
   background-clip: padding-box;
@@ -819,6 +825,7 @@ select {
 }
 
 .sidebar-section {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -841,12 +848,22 @@ select {
   font-size: 13px;
 }
 
-.section-toggle:hover {
+.section-toggle:hover,
+.section-toggle.is-active {
   background: linear-gradient(
     90deg,
     var(--menu-hover-start) 0%,
     var(--menu-hover-mid) 72%,
     var(--menu-hover-end) 100%
+  );
+}
+
+.section-toggle.is-active {
+  background: linear-gradient(
+    90deg,
+    var(--menu-active-start) 0%,
+    var(--menu-active-mid) 72%,
+    var(--menu-active-end) 100%
   );
 }
 
@@ -875,15 +892,37 @@ select {
 }
 
 .sidebar-section.is-expanded .section-chevron {
-  transform: rotate(90deg);
+  transform: rotate(-90deg);
 }
 
 .sidebar-section-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-left: 6px;
+  gap: 2px;
 }
+
+.sidebar-settings-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-primary);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-theme="dark"] .sidebar-settings-menu,
+:root:not([data-theme="light"]) .sidebar-settings-menu {
+  background: var(--bg-secondary);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
 
 .settings-toggle {
   justify-content: flex-start;
@@ -2286,6 +2325,10 @@ select {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   z-index: 1000;
   overflow: hidden;
+}
+
+.config-popover.is-side {
+  transform: none;
 }
 
 .config-popover-header {
