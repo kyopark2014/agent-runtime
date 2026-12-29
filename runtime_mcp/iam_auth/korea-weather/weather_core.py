@@ -17,7 +17,7 @@ from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, UnicodeDammit
 
 logging.basicConfig(
     level=logging.INFO,
@@ -516,7 +516,10 @@ def fetch_digital_forecast(
     }
     resp = requests.get(DIGITAL_FORECAST_URL, params=params, headers=headers, timeout=20)
     resp.raise_for_status()
-    resp.encoding = resp.apparent_encoding or "utf-8"
+    resp.encoding = (
+        UnicodeDammit(resp.content, user_encodings=["utf-8"], is_html=True).original_encoding
+        or "utf-8"
+    )
     daily, hourly = parse_digital_forecast(resp.text)
     site_meta = {
         "label": site["label"],
@@ -539,7 +542,10 @@ def fetch_short_term_forecast(region: str | None = None) -> dict[str, Any]:
     url = f"{SOURCE_PAGE}?stnId={stn_id}"
     resp = requests.get(url, headers=REQUEST_HEADERS, timeout=20)
     resp.raise_for_status()
-    resp.encoding = resp.apparent_encoding or "utf-8"
+    resp.encoding = (
+        UnicodeDammit(resp.content, user_encodings=["utf-8"], is_html=True).original_encoding
+        or "utf-8"
+    )
     html = resp.text
 
     soup = BeautifulSoup(html, "html.parser")
