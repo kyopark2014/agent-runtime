@@ -1,8 +1,7 @@
-/** Brand title: "AgentCore / projectName" (optionally with the logged-in user). */
-export function formatBrandTitle(projectName: string, userId?: string | null): string {
-  const cleaned = projectName.replace(/-/g, " ").trim();
-  const name = !cleaned ? "agent" : cleaned;
+const BRAND_TITLE = "Agent Runtime";
+
+// The display title is fixed; projectName stays an infrastructure identifier.
+export function formatBrandTitle(_projectName: string, userId?: string | null): string {
   const id = userId?.trim();
-  const base = `AgentCore / ${name}`;
-  return id ? `${base} (${id})` : base;
+  return id ? `${BRAND_TITLE} (${id})` : BRAND_TITLE;
 }

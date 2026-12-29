@@ -164,7 +164,7 @@ select {
 .brand {
   flex: 1;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-secondary);
   letter-spacing: 0.02em;
   min-width: 0;
@@ -205,9 +205,30 @@ select {
 
 .brand-menu-label {
   min-width: 0;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Height equals 1.25x the font size, matching the SVG's 16px type in a 20px box. */
+.brand-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 1.25em;
+  object-fit: contain;
+  object-position: left center;
+  user-select: none;
+}
+
+.brand-logo-light,
+[data-theme="light"] .brand-logo-dark {
+  display: none;
+}
+
+[data-theme="light"] .brand-logo-light {
+  display: block;
 }
 
 .brand-menu-chevron {

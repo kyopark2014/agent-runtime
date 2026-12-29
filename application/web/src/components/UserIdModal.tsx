@@ -1,6 +1,7 @@
 import { FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { formatBrandTitle } from "../formatBrandTitle";
+import { BrandTitle } from "./BrandTitle";
 
 interface Props {
   onSubmit: (userId: string) => void;
@@ -33,7 +34,9 @@ export function UserIdModal({ onSubmit, error, projectName, loading }: Props) {
         <div className="auth-card">
           <div className="auth-card-glow" aria-hidden="true" />
           <div className="auth-brand-mark" aria-hidden="true" />
-          <h2 id="login-title">{title}</h2>
+          <h2 id="login-title" aria-label={title}>
+            <BrandTitle title={title} />
+          </h2>
           <p className="auth-subtitle">시작하려면 User ID를 입력하세요.</p>
           {error && <p className="modal-error">{error}</p>}
           <form className="local-auth-bypass" onSubmit={handleSubmit}>
