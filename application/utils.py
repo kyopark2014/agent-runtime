@@ -42,6 +42,8 @@ MODELS = [
     "Claude 4.6 Sonnet",
     "Claude Fable 5",
     "Claude Fable 5.1",
+    "Claude Fable 5.2",
+    "Claude 5.5 Haiku",
     "Claude 4.5 Haiku",
     "Claude 4.5 Sonnet",
     "Claude 4.5 Opus",

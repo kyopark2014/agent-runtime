@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+.gitignore
+config.json
+installer.py
+uninstaller.py
+test_*.py
+README.md
