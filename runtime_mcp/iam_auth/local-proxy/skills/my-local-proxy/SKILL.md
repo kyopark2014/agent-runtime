@@ -1,5 +1,5 @@
 ---
-name: local-proxy
+name: my-local-proxy
 description: 사이트가 AWS 클라우드 IP를 차단할 때, 사용자의 Mac에 설치된 local proxy를 거쳐 웹 페이지를 가져옵니다. get_markdown 등의 웹 조회가 403, 429, 451, 503으로 실패했거나, 사용자가 "local proxy로", "내 IP로", "프록시 상태" 등을 말할 때 사용합니다.
 ---
 
