@@ -1,0 +1,5 @@
+boto3
+mcp>=2.1.1
+PyYAML>=6.0
+beautifulsoup4>=4.12
+aws-opentelemetry-distro>=0.10.0
