@@ -197,10 +197,10 @@ def run_local(location: str, region: str) -> int:
         entries = getattr(skills, "_entries", [])
         names = [e.name for e in entries]
         print(f"  skills={names}")
-        if "korea-weather" in names:
+        if "my-korea-weather" in names:
             print("  PASS")
         else:
-            print("  FAIL: korea-weather skill not loaded")
+            print("  FAIL: my-korea-weather skill not loaded")
             failures += 1
     except Exception as e:
         print(f"  FAIL: {e}")
@@ -419,7 +419,7 @@ async def run_mcp_session(
                         print("  PASS: Apps UI resource listed")
                     else:
                         print("  WARN: ui://korea-weather/… not in list_resources")
-                    if any("skill://korea-weather/" in u for u in uris):
+                    if any("skill://my-korea-weather/" in u for u in uris):
                         print("  PASS: skill resource listed")
                 except Exception as e:
                     print(f"\nlist_resources skipped/failed: {e}")

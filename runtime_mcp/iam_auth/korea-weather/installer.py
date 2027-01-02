@@ -30,7 +30,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 config_path = os.path.join(script_dir, "config.json")
 MCP_DESCRIPTION = (
     "Korea Weather MCP Apps — 기상청 동네예보·단기예보 종합·시간별 차트 UI. "
-    "skills/korea-weather 가이드 + get_weather / recall_home_location 도구."
+    "skills/my-korea-weather 가이드 + get_weather / recall_home_location 도구."
 )
 
 def load_config():

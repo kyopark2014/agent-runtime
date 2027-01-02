@@ -1,7 +1,7 @@
 """
 Korea Weather MCP server (AgentCore Runtime) — MCP Apps + Skills.
 
-- Skill guide: skills/korea-weather/SKILL.md
+- Skill guide: skills/my-korea-weather/SKILL.md
 - Tools (former skill scripts): get_weather, recall_home_location
 - Short-term aliases: get_short_term_forecast, get_metropolitan_weather
 - MCP Apps UI: ui://korea-weather/weather.html (일별 그리드 + 시간별 차트)
@@ -30,7 +30,7 @@ logger = logging.getLogger("korea-weather")
 
 INSTRUCTIONS = """\
 한국 날씨(기상청 날씨누리 동네예보·단기예보 종합·에어코리아)를 조회합니다.
-skill://korea-weather/SKILL.md 가이드를 따르고, Bash scripts/*.py 를 실행하지 마세요.
+skill://my-korea-weather/SKILL.md 가이드를 따르고, Bash scripts/*.py 를 실행하지 마세요.
 
 Workflow:
 1. 지역명 없음 → recall_home_location → get_weather(location=…) 또는 현재위치

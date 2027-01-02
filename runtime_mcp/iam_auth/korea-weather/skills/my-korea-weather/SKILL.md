@@ -1,5 +1,5 @@
 ---
-name: korea-weather
+name: my-korea-weather
 version: "3.0.0-mcp"
 description: 기상청 날씨누리 동네예보·현재날씨·단기예보 종합과 에어코리아 대기질로 한국 날씨를 조회합니다. MCP Apps로 시간별 기온 차트 UI를 렌더합니다. 사용자가 "날씨", "오늘 날씨", "우산", "미세먼지", "기온", "비 오나요", "현재 위치 날씨" 등을 묻거나 특정 지역(동/구/시) 날씨를 요청할 때 사용합니다. API 키 불필요.
 ---
@@ -28,7 +28,7 @@ description: 기상청 날씨누리 동네예보·현재날씨·단기예보 종
 | `get_metropolitan_weather` | 수도권(stnId=109) 호환 별칭. |
 | `recall_home_location` | 지역명 미지정 시 memory에서 집/거주 주소 조회. |
 
-**Do not** invent `python skills/korea-weather/scripts/...` paths. 엔진은 MCP 서버 안에서 실행됩니다.
+**Do not** invent `python skills/my-korea-weather/scripts/...` paths. 엔진은 MCP 서버 안에서 실행됩니다.
 
 ## Critical Rules
 
