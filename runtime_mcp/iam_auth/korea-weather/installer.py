@@ -719,19 +719,39 @@ def update_agent_runtime_func(config, repository_name, agent_runtime_id, image_t
         return None
 
 
+def list_all_agent_runtimes(client):
+    """Return every Agent Runtime, following list_agent_runtimes pagination."""
+    runtimes = []
+    kwargs = {}
+    while True:
+        response = client.list_agent_runtimes(**kwargs)
+        runtimes.extend(response.get('agentRuntimes', []))
+        next_token = response.get('nextToken')
+        if not next_token:
+            return runtimes
+        kwargs['nextToken'] = next_token
+
+
+def find_agent_runtime_by_name(client, runtime_name):
+    """Find an Agent Runtime by name across paginated list results."""
+    for agent_runtime in list_all_agent_runtimes(client):
+        if agent_runtime['agentRuntimeName'] == runtime_name:
+            return agent_runtime
+    return None
+
+
 def delete_agent_runtime_by_name(config, runtime_name):
     """Delete an Agent Runtime by name if it exists."""
     aws_region = config['region']
     try:
         client = boto3.client('bedrock-agentcore-control', region_name=aws_region)
-        response = client.list_agent_runtimes()
-        for agent_runtime in response.get('agentRuntimes', []):
-            if agent_runtime['agentRuntimeName'] == runtime_name:
-                runtime_id = agent_runtime['agentRuntimeId']
-                print(f"Deleting old agent runtime: {runtime_name} ({runtime_id})")
-                client.delete_agent_runtime(agentRuntimeId=runtime_id)
-                print(f"✓ Deleted agent runtime: {runtime_name}")
-                return True
+        agent_runtime = find_agent_runtime_by_name(client, runtime_name)
+        if agent_runtime:
+            runtime_id = agent_runtime['agentRuntimeId']
+            print(f"Deleting old agent runtime: {runtime_name} ({runtime_id})")
+            client.delete_agent_runtime(agentRuntimeId=runtime_id)
+            print(f"✓ Deleted agent runtime: {runtime_name}")
+            return True
         print(f"Old agent runtime not found (skip delete): {runtime_name}")
         return False
     except Exception as e:
@@ -769,20 +789,17 @@ def create_agent_runtime():
         
         print(f"Using image tag: {image_tag}")
         
-        # Check if agent runtime already exists
+        # Check if agent runtime already exists (paginate; first page is only 10)
         client = boto3.client('bedrock-agentcore-control', region_name=aws_region)
-        response = client.list_agent_runtimes()
-        agent_runtimes = response.get('agentRuntimes', [])
+        existing = find_agent_runtime_by_name(client, runtime_name)
         
         is_exist = False
         agent_runtime_id = None
         
-        for agent_runtime in agent_runtimes:
-            if agent_runtime['agentRuntimeName'] == runtime_name:
-                print(f"Agent runtime {runtime_name} already exists")
-                is_exist = True
-                agent_runtime_id = agent_runtime['agentRuntimeId']
-                break
+        if existing:
+            print(f"Agent runtime {runtime_name} already exists")
+            is_exist = True
+            agent_runtime_id = existing['agentRuntimeId']
         
         # Create or update agent runtime
         print("\n2. Creating/updating Agent Runtime...")
